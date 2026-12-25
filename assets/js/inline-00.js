@@ -1,0 +1,2 @@
+
+(()=>{const p='orionLab::',s=Storage.prototype,g=s.getItem,w=s.setItem,r=s.removeItem,k=s.key,c=s.clear;s.getItem=function(x){return g.call(this,p+x)};s.setItem=function(x,v){return w.call(this,p+x,v)};s.removeItem=function(x){return r.call(this,p+x)};s.key=function(i){const a=[];for(let n=0;n<this.length;n++){const q=k.call(this,n);if(q&&q.startsWith(p))a.push(q.slice(p.length))}return a[i]??null};s.clear=function(){const a=[];for(let n=0;n<this.length;n++){const q=k.call(this,n);if(q&&q.startsWith(p))a.push(q)}a.forEach(q=>r.call(this,q))}})();

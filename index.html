@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ORION — Feature Lab Prototype</title>
+<script id="orion-feature-lab-storage-isolation" src="./assets/js/inline-00.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+
+<link rel="stylesheet" href="./assets/css/orion.css">
+</head>
+<body>
+<header class="orion-header"><div class="top">
+<button class="brand" onclick="show('home')">ORI<span>ON</span></button>
+<button class="round-action" onclick="toggleSearch()" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button><div class="header-spacer"></div>
+<button class="square-action" onclick="toggleMenu()" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<button class="round-action" onclick="show('favorites')" aria-label="Bookmarks"><svg viewBox="0 0 24 24"><path d="M6 3.8h12a1 1 0 0 1 1 1V21l-7-4.4L5 21V4.8a1 1 0 0 1 1-1Z"/></svg><span id="favoriteCount" class="favorite-count">0</span></button>
+<button class="login-action" onclick="show('auth')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.2 3.2-6.5 8-6.5s7.5 2.3 8 6.5"/></svg><span>ACCOUNT</span></button></div>
+<div class="search-row" id="searchRow"><input id="search" class="search" placeholder="Search comics, genres…"><button onclick="runSearch()">Search</button></div>
+<div class="advanced-search" id="advancedSearch" hidden><div class="advanced-title">Advanced search</div>
+<label>Content type<select id="filterType"><option value="All">All types</option><option>Manhua</option><option>Manhwa</option><option>Manga</option></select></label>
+<label>Status<select id="filterStatus"><option value="All">All statuses</option><option value="Ongoing">Ongoing</option><option value="Completed">Completed</option><option value="Hiatus">Hiatus</option></select></label>
+<label>Order By<select id="filterOrder"><option value="default">Default</option><option value="az">A-Z</option><option value="za">Z-A</option><option value="popular">Popular</option><option value="added">Added</option></select></label>
+<label>Genre<select id="filterGenre"><option value="All">All genres</option><option>Action</option><option>Martial Arts</option><option>Fantasy</option><option>Adventure</option><option>Romance</option><option>Drama</option><option>Reincarnation</option><option>Cultivation</option></select></label>
+<button class="primary" onclick="runAdvancedSearch()">Apply filters</button><button class="secondary" onclick="resetAdvancedSearch()">Reset</button></div></header>
+<div class="drawer-scrim" id="drawerScrim" onclick="toggleMenu(false)"></div>
+<aside class="side-drawer" id="sideDrawer"><div class="drawer-head"><button class="drawer-close" onclick="toggleMenu(false)">×</button><div class="drawer-logo"><b>ϟ</b><span>ORION</span></div></div>
+<button class="drawer-item" onclick="navigateDrawer('home')"><span class="drawer-icon">⌂</span>Home</button>
+<button class="drawer-item comics-toggle" id="comicsToggle" onclick="toggleComics()"><span class="drawer-icon">◧</span>Comics <span class="drawer-chevron">⌃</span></button>
+<div class="comic-submenu" id="comicSubmenu"><button onclick="filterComicType('Manhwa')">Manhwa</button><button onclick="filterComicType('Manhua')">Manhua</button><button onclick="filterComicType('Manga')">Manga</button></div>
+<button class="drawer-item" onclick="navigateDrawer('favorites')"><span class="drawer-icon">▱</span>Bookmarks</button>
+<button class="drawer-item" onclick="navigateDrawer('auth')"><span class="drawer-icon">⇥</span>Sign In</button>
+<button class="drawer-item" onclick="navigateDrawer('auth');switchAuthMode()"><span class="drawer-icon">♙+</span>Sign Up</button></aside>
+<main class="wrap">
+<section id="home" class="view active"><div class="hero"><div class="eyebrow">Your reading space</div><h1>Welcome to Orion</h1><p>Find your series, browse chapters and read with vertical scroll or page by page.</p></div>
+<div class="home-section"><div class="head"><h2>Popular Comics</h2></div><div class="popular-tabs"><button class="active" data-period="week" onclick="setPopularPeriod('week')">Week</button><button data-period="month" onclick="setPopularPeriod('month')">Month</button><button data-period="all" onclick="setPopularPeriod('all')">All</button></div><div class="carousel-shell"><button class="carousel-arrow prev" aria-label="Previous popular comics" onclick="scrollComicRail('popularGrid',-1)">‹</button><div class="comic-rail" id="popularGrid"></div><button class="carousel-arrow next" aria-label="Next popular comics" onclick="scrollComicRail('popularGrid',1)">›</button></div></div>
+<div class="home-section"><div class="head"><h2>Latest Update</h2><button class="plain" onclick="show('catalogue')">View all →</button></div><div class="latest-scroll" id="latestScroll"><div class="latest-grid" id="updates"></div></div><nav class="pager" id="pager" aria-label="Latest Update pages"></nav></div>
+<div class="home-section"><div class="head"><h2>Your Favorites</h2><button class="plain" onclick="show('favorites')">Open library →</button></div><div class="grid" id="homeFavoritesGrid"></div><p class="home-empty" id="homeFavoritesEmpty">Comics you add to your favorites will appear here.</p></div></section>
+<section id="favorites" class="view"><div class="head"><h2>Library</h2><span class="muted" id="accountState">Guest library</span></div>
+<div class="library-tabs"><button class="library-tab active" data-tab="bookmarks" onclick="switchLibraryTab('bookmarks')">Bookmarks</button><button class="library-tab" data-tab="history" onclick="switchLibraryTab('history')">Recently Read</button></div>
+<div id="bookmarksPanel"><div class="selection-tools"><label><input type="checkbox" id="selectAllBookmarks" onchange="selectAllBookmarks(this.checked)"> Select all</label><button class="secondary" onclick="deleteSelectedBookmarks()">Delete selected</button></div><div class="grid" id="favoritesGrid"></div><p id="emptyFavorites" class="muted">You have not bookmarked any comics yet.</p></div>
+<div id="historyPanel" hidden><div class="selection-tools"><label><input type="checkbox" id="selectAllHistory" onchange="selectAllHistory(this.checked)"> Select all</label><button class="secondary" onclick="deleteSelectedHistory()">Delete selected</button></div><div id="historyList"></div><p id="emptyHistory" class="muted">Your reading history will appear here.</p></div></section>
+<section id="auth" class="view"><div class="auth-panel"><h2 id="authTitle">Sign in</h2><p class="muted">Sign in to sync your bookmarks across devices.</p><label>Email<input id="authEmail" type="email" placeholder="you@example.com"></label><label>Password<input id="authPassword" type="password" placeholder="Password"></label><div id="codeStep" hidden><label>Verification code<input id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"></label><button class="primary" onclick="verifyCode()">Verify</button><button class="plain" onclick="submitAuth()">Resend code</button></div><button class="primary" id="authContinue" onclick="submitAuth()">Continue</button><p id="authMessage" class="muted">Account sync requires a connected Orion server.</p><button class="plain" id="authSwitch" onclick="switchAuthMode()">Create an account</button></div></section>
+<section id="catalogue" class="view"><div class="head"><h2>Comics</h2><span class="muted">Library</span></div><div class="grid" id="catalogueGrid"></div></section>
+<section id="detail" class="view"><button class="secondary" onclick="goBack()">← Back</button>
+<div class="fiche"><div class="detailcover" id="detailCover">ORION</div><h1 id="detailTitle">Orion Chronicles</h1><p class="muted" id="fStats"></p>
+<button class="vio" id="fAdd"></button><button class="secondary big" id="fRead"></button>
+<div class="box"><div class="r-head"><div><b id="rAvg">★ 0.0</b> <span class="muted">out of 5</span><div class="muted" id="rCount">0 ratings</div></div><button type="button" id="rToggle" class="r-toggle" aria-expanded="false" onclick="rBars.hidden=!rBars.hidden;this.setAttribute('aria-expanded',!rBars.hidden);this.textContent=rBars.hidden?'Show details ▾':'Hide details ▴'">Show details ▾</button></div><div id="rBars" style="margin:10px 0" hidden></div><div>Rate this <span id="fStars"></span></div><button id="rRemove" type="button" style="font-size:13px;color:inherit;text-decoration:underline" hidden>Remove my rating</button></div>
+<dl id="fInfo"></dl><div class="chips" style="justify-content:center"><span class="chip">Action</span><span class="chip">Fantasy</span><span class="chip">Adventure</span></div><p>Local series page. Add your pages and read them in the Orion reader.</p><h2>Synopsis</h2><p id="fSyn"></p>
+<h2>Chapters</h2><div class="duo"><button class="vio" id="fLast"></button><button class="vio" id="fFirst"></button></div>
+<input id="fFind" type="search" inputmode="numeric" placeholder="Search a chapter. Example: 2 or 17"><div id="fList"></div><div id="chapterList" hidden></div></div></section>
+<section id="reader" class="view"><div class="head"><div><small id="readerTitle" role="button" tabindex="0" onclick="show('detail')" style="display:block;font-size:22px;font-weight:800;text-transform:uppercase;color:var(--txt);cursor:pointer">Orion Chronicles</small><h2 id="readerChap" style="font-size:22px">Chapter 1</h2></div></div>
+<div id="readerTools"><button class="secondary" id="previousPageButton" onclick="navigate(-1)">← Previous</button><button class="secondary" onclick="navigate(1)">Next →</button><select id="mode"><option value="vertical">Vertical scroll</option><option value="single">Single page</option></select><select id="chapter"><option>Chapter 01</option><option>Chapter 02</option><option>Chapter 03</option></select><span class="spacer"></span><label class="secondary">Import pages <input id="fichier" type="file" accept="image/*" multiple hidden></label><button class="secondary" onclick="document.getElementById('fichier').click()">＋ Import pages</button><button class="secondary" id="reloadImages" onclick="reloadImages()">↻ Reload images</button><button id="bouton-ocr" hidden>OCR</button><select id="targetLang" aria-label="Translation language"><option>English</option><option>Français</option><option>Español</option><option>Português</option><option>Deutsch</option><option>العربية</option><option>Malagasy</option></select><button class="primary" id="translateBtn">Translate page</button></div>
+<div id="panneau-ocr" hidden><h3>Detected text areas</h3><p id="progression" class="muted"></p><textarea id="resultat-ocr" rows="7" readonly></textarea></div><div id="translation" hidden style="white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px" aria-live="polite"></div><div id="orionPageControls" class="orion-page-controls" hidden><label class="sr-only" for="orionPageSelect">Choose page</label><select id="orionPageSelect" aria-label="Choose page"></select><div class="orion-page-actions"><button type="button" id="orionPrevPage">← Previous</button><button type="button" id="orionNextPage">Next →</button></div></div><div id="lecteur"></div><div class="head"><span id="pageCount" class="muted">No pages imported</span></div></section>
+<section id="translator" class="view"><div class="head"><h2>Translation studio</h2></div><div id="menuTools"><label>Image to process <input id="translationFile" type="file" accept="image/*"></label></div><p class="muted" id="translationStatus">Page translation is available in the reader.</p><img id="translationPreview" style="display:none;max-width:100%;max-height:500px"></section>
+<div class="footer">ORION · Your personal comics reader</div></main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="./assets/js/inline-02.js"></script>
+<script src="./assets/js/inline-03.js"></script>
+<script src="./assets/js/inline-04.js"></script>
+<script src="./assets/js/inline-05.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script src="./assets/js/inline-06.js"></script>
+<script src="./assets/js/inline-07.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script src="./assets/js/inline-08.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script src="./assets/js/inline-09.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script src="./assets/js/inline-10.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<button type="button" id="readerBack" onclick="goBack()">← Back</button>
+<script src="./assets/js/inline-11.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<nav id="pageNav" aria-label="Pages"><button type="button" aria-label="Previous page" onclick="navigate(-1)">‹ Previous</button><span></span><button type="button" aria-label="Next page" onclick="navigate(1)">Next ›</button></nav>
+<script src="./assets/js/inline-12.js"></script>
+
+<script id="orion-reader-bridge" src="./assets/js/inline-13.js"></script>
+<script id="orion-reader-state-fix" src="./assets/js/inline-14.js"></script>
+
+<script id="orion-library-reader-performance-v1" src="./assets/js/inline-15.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+
+<link rel="stylesheet" href="./assets/css/orion.css">
+
+<script id="orion-feature-lab" src="./assets/js/inline-16.js"></script>
+
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script id="orion-feature-lab-enhancements-v2-script" src="./assets/js/inline-17.js"></script>
+
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script src="./assets/js/inline-18.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script src="./assets/js/inline-19.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<script src="./assets/js/inline-20.js"></script>
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+<link rel="stylesheet" href="./assets/css/orion.css">
+
+<link rel="stylesheet" href="./assets/css/orion.css">
+<div id="orionShortcutHint" role="status" aria-live="polite">Shortcuts: Ctrl/⌘ K search · ←/→ pages · Esc close</div>
+<script id="orion-quality-layer-v1-script" src="./assets/js/inline-21.js"></script>
+
+
+<link rel="stylesheet" href="./assets/css/orion.css">
+<div class="orion-statusbar" id="orionStatusbar" role="status" aria-live="polite">
+  <span class="status-left"><i class="orion-live-dot" id="orionOnlineDot"></i><span id="orionOnlineText">Checking connection…</span></span>
+  <span id="orionLocalState">Your library is stored on this device</span>
+</div>
+<div class="orion-toast" id="orionToast" role="status" aria-live="polite"></div>
+<script id="orion-23-upgrade-script" src="./assets/js/inline-22.js"></script>
+
+</body></html>

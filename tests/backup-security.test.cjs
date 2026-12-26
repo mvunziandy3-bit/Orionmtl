@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const security = require('../assets/js/backup-security.js');
 
 const keys = [
@@ -77,6 +78,67 @@ test('restoration failure rolls back earlier writes', () => {
   ], storage), /simulated quota failure/);
   assert.equal(storage.getItem('orionFavorites'), '[0]');
   assert.equal(storage.getItem('orionRatings'), '{"0":5}');
+});
+
+
+test('clicking the real export control downloads a backup and reports its group count', async () => {
+  const storage = new MemoryStorage({
+    orionFavorites: '[0,2]',
+    orionHistory: JSON.stringify([{ title: 'Orion Chronicles', chapter: 'Chapter 02', time: 123 }])
+  });
+  const elements = new Map();
+  const makeElement = id => ({
+    id, textContent: '', innerHTML: '', value: '', style: {},
+    classList: { add() {}, remove() {}, toggle() {} },
+    querySelector() { return null; },
+    addEventListener() {},
+    click() { this.wasClicked = true; },
+    remove() {}
+  });
+  const getElement = id => {
+    if (!elements.has(id)) elements.set(id, makeElement(id));
+    return elements.get(id);
+  };
+  const blobs = new Map();
+  let downloaded = null;
+  const document = {
+    getElementById: getElement,
+    body: { appendChild() {} },
+    createElement(tag) {
+      const element = makeElement(tag);
+      if (tag === 'a') element.click = function () { downloaded = { href: this.href, filename: this.download }; };
+      return element;
+    },
+    querySelector() { return null; }
+  };
+  const context = {
+    window: { OrionBackupSecurity: security },
+    document,
+    localStorage: storage,
+    navigator: { onLine: true },
+    Blob,
+    URL: {
+      createObjectURL(blob) { const href = 'blob:test-' + blobs.size; blobs.set(href, blob); return href; },
+      revokeObjectURL() {}
+    },
+    addEventListener() {},
+    setTimeout() { return 1; },
+    clearTimeout() {},
+    confirm() { return true; },
+    location: { reload() {} }
+  };
+  const inline22 = fs.readFileSync(path.join(__dirname, '../assets/js/inline-22.js'), 'utf8');
+  vm.runInNewContext(inline22, context, { filename: 'inline-22.js' });
+
+  getElement('bkOut').onclick();
+  assert.ok(downloaded, 'export click should create a download');
+  assert.match(downloaded.filename, /^orion-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const exported = JSON.parse(await blobs.get(downloaded.href).text());
+  assert.equal(exported.format, 'orion-backup');
+  assert.equal(exported.version, 2);
+  assert.equal(exported.data.orionFavorites, '[0,2]');
+  assert.equal(exported.data.orionHistory, storage.getItem('orionHistory'));
+  assert.equal(getElement('bkMsg').textContent, Object.keys(exported.data).length + ' data groups exported. Imported page images are kept separately in this browser.');
 });
 
 test('exports and reimports normal data, and keeps legacy orion:1 backups readable', () => {

@@ -1,0 +1,14 @@
+{
+  "name": "orionmtl",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node --test tests/backup-security.test.cjs",
+    "test:browser": "playwright test",
+    "test:install-browser": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

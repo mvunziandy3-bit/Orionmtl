@@ -3,6 +3,7 @@
  'use strict';
  const $=id=>document.getElementById(id);
  const safe=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+ const backupSecurity=window.OrionBackupSecurity;
  const notify=(message)=>{
    const toast=$('orionToast');if(!toast)return;
    toast.textContent=String(message);toast.classList.add('show');
@@ -30,9 +31,7 @@
  const exportButton=$('bkOut'),importButton=$('bkIn'),fileInput=$('bkFile'),message=$('bkMsg');
  if(exportButton){
    exportButton.onclick=()=>{
-     const data={};
-     for(const key of backupKeys){const value=localStorage.getItem(key);if(value!==null)data[key]=value}
-     const payload={format:'orion-backup',version:2,createdAt:new Date().toISOString(),data};
+     const payload=backupSecurity.createBackup(localStorage,backupKeys);
      const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
      const url=URL.createObjectURL(blob),a=document.createElement('a');
      a.href=url;a.download='orion-backup-'+new Date().toISOString().slice(0,10)+'.json';
@@ -47,24 +46,9 @@
      const file=fileInput.files?.[0];if(!file)return;
      try{
        if(file.size>15*1024*1024)throw new Error('This backup is too large (15 MB maximum).');
-       const parsed=JSON.parse(await file.text());
-       if(!parsed||!['orion-backup'].includes(parsed.format)||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data))throw new Error('This is not a valid ORION backup.');
-       const entries=Object.entries(parsed.data).filter(([key,value])=>backupKeys.includes(key)&&typeof value==='string');
-       if(!entries.length)throw new Error('No compatible ORION data was found in this file.');
-       // Validate JSON-backed values before changing anything.
-       const arrayKeys=new Set(['orionFavorites','orionHistory','orionNotices']);
-       const objectKeys=new Set(['orionProgress','orionRatings','orionStatuses','orionViews','orionReader','orionTheme','orionLastSessionV2','orionLastSession','labChapterRead','labLastRead','labHome','labHomeOrder','labNotify','labNoticeRead','labReader','labReaderExtra','labNotes','labPage']);
-       for(const [key,value] of entries){
-         if(arrayKeys.has(key)||objectKeys.has(key)){
-           const decoded=JSON.parse(value);
-           if(arrayKeys.has(key)&&!Array.isArray(decoded))throw new Error('Invalid data format for '+key+'.');
-           if(objectKeys.has(key)&&(!decoded||typeof decoded!=='object'||Array.isArray(decoded)))throw new Error('Invalid data format for '+key+'.');
-         }
-       }
+       const entries=backupSecurity.readBackup(await file.text(),backupKeys);
        if(!confirm('Restore '+entries.length+' data groups? This replaces matching local ORION data on this device.'))return;
-       const previous={};for(const [key] of entries)previous[key]=localStorage.getItem(key);
-       try{for(const [key,value] of entries)localStorage.setItem(key,value)}
-       catch(error){for(const [key,value] of Object.entries(previous)){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}throw error}
+       backupSecurity.restoreBackup(entries,localStorage);
        if(message)message.textContent=entries.length+' data groups restored. Reloading…';
        notify('Backup restored — reloading ORION');
        setTimeout(()=>location.reload(),650);

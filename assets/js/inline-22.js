@@ -36,7 +36,7 @@
      const url=URL.createObjectURL(blob),a=document.createElement('a');
      a.href=url;a.download='orion-backup-'+new Date().toISOString().slice(0,10)+'.json';
      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
-     if(message)message.textContent=Object.keys(data).length+' data groups exported. Imported page images are kept separately in this browser.';
+     if(message)message.textContent=Object.keys(payload.data).length+' data groups exported. Imported page images are kept separately in this browser.';
      notify('Backup exported successfully');
    };
  }

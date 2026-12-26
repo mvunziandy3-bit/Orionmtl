@@ -124,7 +124,7 @@
     try { backup = typeof source === 'string' ? JSON.parse(source) : source; }
     catch (_) { throw new Error('This is not a valid ORION backup.'); }
     if (!isRecord(backup) || !isRecord(backup.data)) throw new Error('This is not a valid ORION backup.');
-    const current = backup.format === 'orion-backup' && backup.version === 2;
+    const current = backup.format === 'orion-backup' && [1, 2].includes(backup.version);
     const legacy = backup.orion === 1;
     if (!current && !legacy) throw new Error('This is not a valid ORION backup.');
     const allowed = new Set(keys);

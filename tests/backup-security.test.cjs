@@ -50,7 +50,7 @@ test('rejects invalid backup formats and invalid stored data before restoration'
   const invalid = [
     ['malformed JSON', '{'],
     ['unknown format', JSON.stringify({ format: 'other', version: 2, data: { orionFavorites: '[]' } })],
-    ['wrong current version', JSON.stringify(payload({ orionFavorites: '[]' }, 'orion-backup', 1))],
+    ['unsupported current version', JSON.stringify(payload({ orionFavorites: '[]' }, 'orion-backup', 3))],
     ['array where object expected', JSON.stringify(payload({ orionTheme: '[]' }))],
     ['history record with wrong fields', JSON.stringify(payload({ orionHistory: JSON.stringify([{ title: 3, chapter: 'Chapter 1' }]) }))],
     ['invalid direction', JSON.stringify(legacyPayload({ labDirection: 'sideways' }))]
@@ -98,6 +98,9 @@ test('exports and reimports normal data, and keeps legacy orion:1 backups readab
   for (const key of ['orionFavorites', 'orionHistory', 'orionTheme', 'labDirection', 'labLight', 'labHomeOrder', 'labLastRead']) {
     assert.equal(restored.getItem(key), original.getItem(key));
   }
+
+  const versionOne = security.readBackup(JSON.stringify(payload({ orionFavorites: '[3]' }, 'orion-backup', 1)), keys);
+  assert.equal(versionOne[0][0], 'orionFavorites');
 
   const legacy = legacyPayload({
     orionFavorites: '[1]',

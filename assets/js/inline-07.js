@@ -4,6 +4,7 @@
   const $=id=>document.getElementById(id);
   const safeRead=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
   let statuses=safeRead('orionStatuses',{}), progress=safeRead('orionProgress',{}), notices=safeRead('orionNotices',[]), theme=safeRead('orionTheme',{accent:'#ed167d',glow:'#8d48ff',intensity:0});
+  theme=window.OrionBackupSecurity.sanitizeTheme(theme);
   /* Keep the default palette aligned with the first reference screenshot. */
   if(theme.accent?.toLowerCase()==='#a855f7' && theme.glow?.toLowerCase()==='#a855f7' && Number(theme.intensity||0)===0){
     theme={...theme,accent:'#ed167d',glow:'#8d48ff'};

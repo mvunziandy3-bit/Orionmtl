@@ -8,12 +8,19 @@ test('renders hostile imported history as text without executing HTML', async ({
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
   await page.addInitScript(({ title, chapter }) => {
     window.__orionXss = false;
+    // Init scripts run before inline-00.js installs the orionLab:: storage prefix.
     localStorage.setItem('orionLab::orionHistory', JSON.stringify([
       { title, chapter, time: Date.now() }
     ]));
   }, { title, chapter });
 
   await page.goto('/');
+  const storedHistory = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('orionHistory') || '[]')
+  );
+  expect(storedHistory).toHaveLength(1);
+  expect(storedHistory[0]).toMatchObject({ title, chapter });
+
   const row = page.locator('#historyList .history-row');
   const titleNode = row.locator('.history-main b');
   const chapterNode = row.locator('.history-main small em');
